@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calculator</title>
+    <style>
+      :root {
+        --body-clay: #3a3532;
+        --body-clay-dark: #2b2724;
+        --screen-bg: #b8c4a8;
+        --screen-shadow: #93a180;
+        --digit-color: #24361f;
+        --key-num: #4a4440;
+        --key-num-hi: #5a534e;
+        --key-op: #c47a3f;
+        --key-op-hi: #d68a4c;
+        --key-fn: #756e68;
+        --key-fn-hi: #857e78;
+        --key-eq: #7a8c5f;
+        --key-eq-hi: #8b9e6c;
+        --text-light: #eae6df;
+        --font-display: "Courier New", monospace;
+        --font-ui: "Segoe UI", system-ui, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 50% 20%, #55504b, #221f1c 75%);
+        font-family: var(--font-ui);
+      }
+
+      .calculator {
+        width: 320px;
+        background: linear-gradient(
+          160deg,
+          var(--body-clay),
+          var(--body-clay-dark)
+        );
+        border-radius: 22px;
+        padding: 22px;
+        box-shadow:
+          0 25px 50px rgba(0, 0, 0, 0.5),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+
+      /* Header matched precisely to image */
+      .brand {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 4px 2px 16px;
+        color: var(--text-light);
+      }
+      .brand .name {
+        font-weight: 800;
+        letter-spacing: 5px;
+        font-size: 14px;
+        color: #dedada;
+      }
+
+      .brand .history-toggle {
+        background: transparent;
+        border: 1px solid rgba(222, 218, 218, 0.4);
+        color: #dedada;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        padding: 5px 12px;
+        border-radius: 12px;
+        cursor: pointer;
+        box-shadow: none;
+        transition: all 0.15s ease;
+      }
+      .brand .history-toggle:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(222, 218, 218, 0.7);
+      }
+
+      /* History Panel */
+      .history-panel {
+        max-height: 0;
+        overflow: hidden;
+        background: var(--body-clay-dark);
+        border-radius: 10px;
+        transition:
+          max-height 0.25s ease,
+          margin-bottom 0.25s ease;
+        margin-bottom: 0;
+      }
+      .history-panel.open {
+        max-height: 160px;
+        margin-bottom: 14px;
+      }
+      .history-list {
+        list-style: none;
+        margin: 0;
+        padding: 6px;
+        max-height: 120px;
+        overflow-y: auto;
+      }
+      .history-list li {
+        font-family: var(--font-display);
+        font-size: 13px;
+        color: var(--text-light);
+        padding: 6px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .history-list li:hover {
+        background: rgba(234, 230, 223, 0.08);
+      }
+      .history-list .empty {
+        opacity: 0.5;
+        cursor: default;
+        justify-content: center;
+        font-family: var(--font-ui);
+      }
+      .history-list .expr {
+        opacity: 0.6;
+      }
+      .history-list .result {
+        font-weight: 700;
+      }
+      .history-clear {
+        display: block;
+        width: 100%;
+        background: none;
+        box-shadow: none;
+        color: var(--text-light);
+        opacity: 0.6;
+        font-size: 11px;
+        height: 30px;
+        border: none;
+        border-top: 1px solid rgba(234, 230, 223, 0.1);
+        border-radius: 0;
+        cursor: pointer;
+      }
+      .history-clear:hover {
+        opacity: 1;
+        background: rgba(234, 230, 223, 0.06);
+      }
+
+      /* Display Screen */
+      .screen {
+        background: var(--screen-bg);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 18px;
+        box-shadow:
+          inset 0 3px 8px var(--screen-shadow),
+          inset 0 -1px 0 rgba(255, 255, 255, 0.3);
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        min-height: 80px;
+        overflow: hidden;
+      }
+
+      .screen .previous {
+        font-family: var(--font-display);
+        font-size: 13px;
+        color: var(--digit-color);
+        opacity: 0.6;
+        min-height: 18px;
+        white-space: nowrap;
+        overflow-x: auto;
+        margin-bottom: 2px;
+      }
+
+      .screen .current {
+        font-family: var(--font-display);
+        font-size: 32px;
+        font-weight: 700;
+        color: var(--digit-color);
+        white-space: nowrap;
+        overflow-x: auto;
+        letter-spacing: 1px;
+      }
+
+      /* Grid Layout */
+      .keypad {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+
+      button {
+        border: none;
+        border-radius: 10px;
+        font-family: var(--font-ui);
+        font-size: 18px;
+        font-weight: 600;
+        height: 52px;
+        color: var(--text-light);
+        cursor: pointer;
+        background: var(--key-num);
+        box-shadow:
+          0 3px 0 rgba(0, 0, 0, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        transition:
+          transform 0.05s ease,
+          box-shadow 0.05s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      button:hover {
+        background: var(--key-num-hi);
+      }
+      button:active {
+        transform: translateY(3px);
+        box-shadow:
+          0 0 0 rgba(0, 0, 0, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+
+      button.op {
+        background: var(--key-op);
+        font-size: 20px;
+      }
+      button.op:hover {
+        background: var(--key-op-hi);
+      }
+
+      button.fn {
+        background: var(--key-fn);
+        font-size: 14px;
+      }
+      button.fn:hover {
+        background: var(--key-fn-hi);
+      }
+
+      button.eq {
+        background: var(--key-eq);
+        grid-column: span 2;
+      }
+      button.eq:hover {
+        background: var(--key-eq-hi);
+      }
+
+      .screen.flash {
+        animation: flash 0.15s ease;
+      }
+      @keyframes flash {
+        0% {
+          filter: brightness(1.15);
+        }
+        100% {
+          filter: brightness(1);
+        }
+      }
+
+      @media (max-width: 360px) {
+        .calculator {
+          width: 92vw;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="calculator">
+      <!-- Top Bar matching image -->
+      <div class="brand">
+        <span class="name">C A L C</span>
+        <button class="history-toggle" id="history-toggle" type="button">
+          HISTORY
+        </button>
+      </div>
+
+      <div class="screen" id="screen">
+        <div class="previous" id="previous-display"></div>
+        <div class="current" id="current-display">0</div>
+      </div>
+
+      <div class="history-panel" id="history-panel">
+        <ul class="history-list" id="history-list">
+          <li class="empty">No calculations yet</li>
+        </ul>
+        <button class="history-clear" id="history-clear" type="button">
+          CLEAR HISTORY
+        </button>
+      </div>
+
+      <div class="keypad">
+        <!-- Row 1 -->
+        <button class="fn" data-action="clear">AC</button>
+        <button class="fn" data-action="delete">DEL</button>
+        <button class="fn" data-action="percent">%</button>
+        <button class="op" data-action="operator" data-op="÷">÷</button>
+
+        <!-- Row 2 -->
+        <button data-number="7">7</button>
+        <button data-number="8">8</button>
+        <button data-number="9">9</button>
+        <button class="op" data-action="operator" data-op="×">×</button>
+
+        <!-- Row 3 -->
+        <button data-number="4">4</button>
+        <button data-number="5">5</button>
+        <button data-number="6">6</button>
+        <button class="op" data-action="operator" data-op="-">−</button>
+
+        <!-- Row 4 -->
+        <button data-number="1">1</button>
+        <button data-number="2">2</button>
+        <button data-number="3">3</button>
+        <button class="op" data-action="operator" data-op="+">+</button>
+
+        <!-- Row 5 -->
+        <button data-number="0">0</button>
+        <button data-number=".">.</button>
+        <button class="eq" data-action="equals">=</button>
+      </div>
+    </div>
+
+    <script>
+      const currentDisplay = document.getElementById("current-display");
+      const previousDisplay = document.getElementById("previous-display");
+      const screen = document.getElementById("screen");
+
+      const historyToggle = document.getElementById("history-toggle");
+      const historyPanel = document.getElementById("history-panel");
+      const historyList = document.getElementById("history-list");
+      const historyClear = document.getElementById("history-clear");
+
+      let state = {
+        currentInput: "0",
+        previousInput: "",
+        operator: null,
+        shouldResetInput: false,
+      };
+
+      let history = [];
+
+      function updateDisplay() {
+        currentDisplay.textContent = state.currentInput;
+
+        if (state.operator) {
+          previousDisplay.textContent = `${state.previousInput} ${state.operator}`;
+        } else {
+          previousDisplay.textContent = "";
+        }
+
+        screen.classList.remove("flash");
+        void screen.offsetWidth;
+        screen.classList.add("flash");
+      }
+
+      function inputNumber(number) {
+        if (state.shouldResetInput) {
+          state.currentInput = "";
+          state.shouldResetInput = false;
+        }
+
+        if (number === "." && state.currentInput.includes(".")) return;
+
+        if (state.currentInput === "0" && number !== ".") {
+          state.currentInput = number;
+        } else {
+          state.currentInput += number;
+        }
+      }
+
+      function inputOperator(op) {
+        if (state.operator && !state.shouldResetInput) {
+          calculate();
+        }
+
+        state.previousInput = state.currentInput;
+        state.operator = op;
+        state.shouldResetInput = true;
+      }
+
+      function calculate() {
+        if (state.operator === null) return;
+
+        const prev = parseFloat(state.previousInput);
+        const current = parseFloat(state.currentInput);
+        if (isNaN(prev) || isNaN(current)) return;
+
+        let result;
+        switch (state.operator) {
+          case "+":
+            result = prev + current;
+            break;
+          case "-":
+            result = prev - current;
+            break;
+          case "×":
+            result = prev * current;
+            break;
+          case "÷":
+            result = current === 0 ? "Error" : prev / current;
+            break;
+          default:
+            return;
+        }
+
+        if (typeof result === "number") {
+          result = Math.round(result * 1e10) / 1e10;
+        }
+
+        addToHistory(
+          `${state.previousInput} ${state.operator} ${state.currentInput}`,
+          result.toString(),
+        );
+
+        state.currentInput = result.toString();
+        state.operator = null;
+        state.previousInput = "";
+        state.shouldResetInput = true;
+      }
+
+      function clearAll() {
+        state = {
+          currentInput: "0",
+          previousInput: "",
+          operator: null,
+          shouldResetInput: false,
+        };
+      }
+
+      function deleteLast() {
+        if (state.shouldResetInput) return;
+        state.currentInput = state.currentInput.slice(0, -1);
+        if (state.currentInput === "" || state.currentInput === "-") {
+          state.currentInput = "0";
+        }
+      }
+
+      function inputPercent() {
+        state.currentInput = (parseFloat(state.currentInput) / 100).toString();
+      }
+
+      function addToHistory(expression, result) {
+        history.push({ expression, result });
+        if (history.length > 20) history.shift();
+        renderHistory();
+      }
+
+      function renderHistory() {
+        historyList.innerHTML = "";
+
+        if (history.length === 0) {
+          historyList.innerHTML = '<li class="empty">No calculations yet</li>';
+          return;
+        }
+
+        [...history].reverse().forEach((entry) => {
+          const item = document.createElement("li");
+          item.innerHTML = `<span class="expr">${entry.expression} =</span><span class="result">${entry.result}</span>`;
+
+          item.addEventListener("click", () => {
+            state.currentInput = entry.result;
+            state.shouldResetInput = false;
+            updateDisplay();
+          });
+
+          historyList.appendChild(item);
+        });
+      }
+
+      function toggleHistory() {
+        historyPanel.classList.toggle("open");
+      }
+
+      function clearHistory() {
+        history = [];
+        renderHistory();
+      }
+
+      document.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => {
+          const { number, action, op } = button.dataset;
+
+          if (number !== undefined) {
+            inputNumber(number);
+          } else if (action === "operator") {
+            inputOperator(op);
+          } else if (action === "equals") {
+            calculate();
+          } else if (action === "clear") {
+            clearAll();
+          } else if (action === "delete") {
+            deleteLast();
+          } else if (action === "percent") {
+            inputPercent();
+          }
+
+          updateDisplay();
+        });
+      });
+
+      historyToggle.addEventListener("click", toggleHistory);
+      historyClear.addEventListener("click", clearHistory);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key >= "0" && e.key <= "9") inputNumber(e.key);
+        else if (e.key === ".") inputNumber(".");
+        else if (e.key === "+") inputOperator("+");
+        else if (e.key === "-") inputOperator("-");
+        else if (e.key === "*") inputOperator("×");
+        else if (e.key === "/") {
+          e.preventDefault();
+          inputOperator("÷");
+        } else if (e.key === "Enter" || e.key === "=") calculate();
+        else if (e.key === "Backspace") deleteLast();
+        else if (e.key === "Escape") clearAll();
+        else return;
+
+        updateDisplay();
+      });
+      updateDisplay();
+    </script>
+  </body>
+</html>
